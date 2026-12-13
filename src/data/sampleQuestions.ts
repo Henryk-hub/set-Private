@@ -1,5 +1,5 @@
-import { AssessmentSchema } from "./assessment.ts";
-import type { AssessmentQuestion } from "./assessment.ts";
+import { AssessmentSchema } from "../types/assessment.ts";
+import type { AssessmentQuestion } from "../types/assessment.ts";
 
 export const SAMPLE_QUESTION_CATEGORIES = [
   "Technology",
