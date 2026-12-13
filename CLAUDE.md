@@ -135,3 +135,7 @@ Do not build features simply because they look impressive.
 Prioritize functionality, accessibility, safety, maintainability and a genuinely useful experience.
 
 The ultimate goal is to make LanHub a platform where teenagers can explore who they are, discover what they enjoy and develop the confidence to create their own paths.
+Roles and ownership
+Claude: src/components, src/pages, tailwind config, routing, package.json, docs/ (not docs/research/).
+ChatGPT/Codex: supabase/, src/services, src/types, tests, docs/research/.
+Never edit files owned by the other agent. Ask Henry first.
