@@ -24,7 +24,7 @@ Tech stack
 - Authentication: Supabase Auth.
 - Validation: Zod.
 - Version Control: Git and GitHub.
-- Development Environment: Claude Code.
+- - Development Environment: Claude and ChatGPT/Codex, coordinated through GitHub. Tavily is used for research.
 
 Architecture principles
 
