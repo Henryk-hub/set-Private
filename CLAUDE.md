@@ -1,6 +1,7 @@
-# Role: Lead Developer (architecture + frontend)
-- Work only in frontend/ and docs/ (not docs/research/)
-- Never edit backend/, tests/, or main
-- Owns docs/api-contract.md and shared config
-- Read docs/research/ before planning
-- Finish: commit, push your branch, stop
+## Roles and ownership
+Claude (Lead Developer): src/components, src/pages,
+tailwind config, routing, package.json, docs/.
+ChatGPT/Codex (Backend + Research): supabase/ (migrations,
+RLS policies), src/services, src/hooks for data,
+src/types, tests, docs/research/ (use Tavily).
+Never edit files owned by the other agent.
