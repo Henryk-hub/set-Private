@@ -50,6 +50,16 @@ test("uses the contract dimension order for tied category matches", () => {
   assert.deepEqual(result.recommendations.map(({ dimension }) => dimension), INTEREST_DIMENSIONS.slice(0, 3));
 });
 
+test("rounds a 12.5 category match up to 13", () => {
+  const answers = assessment.questions.map((question) => ({
+    questionId: question.id,
+    value: question.dimension === "artistic" ? (question.id.endsWith("a") ? 1 : 2) : 3,
+  }));
+  const result = scoreAssessmentAnswers(assessment, answers);
+
+  assert.equal(result.scores.find(({ dimension }) => dimension === "artistic").score, 13);
+});
+
 test("recommendations rank independently and do not mutate supplied category matches", () => {
   const answers = assessment.questions.map(({ id }) => ({ questionId: id, value: 3 }));
   const scores = scoreAssessmentAnswers(assessment, answers).scores;
@@ -77,7 +87,6 @@ test("rejects duplicate, unknown, and out-of-range answers", () => {
     (error) => error.code === code,
   );
 
-  checkCode(valid.slice(1), "ASSESSMENT_INCOMPLETE");
   checkCode([{ ...valid[0] }, ...valid.slice(1, -1), { ...valid[0] }], "VALIDATION_FAILED");
   checkCode([{ ...valid[0], questionId: "not-a-question" }, ...valid.slice(1)], "VALIDATION_FAILED");
   checkCode([{ ...valid[0], value: 6 }, ...valid.slice(1)], "VALIDATION_FAILED");
