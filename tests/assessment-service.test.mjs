@@ -29,7 +29,9 @@ test("creates the mock session, loads sample assessment and saves only minimal p
   assert.deepEqual(await dataOf(await ensureSession()), { userId: "mock-user-1" });
   assert.equal(await dataOf(await getProfile()), null);
   const assessment = await dataOf(await getActiveAssessment());
+  assert.equal(assessment.id, "assess-interests-v1");
   assert.equal(assessment.questions.length, 12);
+  assert.deepEqual(assessment.questions.map(({ id }) => id), Array.from({ length: 12 }, (_, index) => `q${String(index + 1).padStart(2, "0")}`));
   assert.deepEqual(Object.keys(assessment.questions[0]).sort(), ["dimension", "id", "order", "prompt"]);
 
   const profile = await dataOf(await saveProfile({ displayName: "  Sam  ", ageBand: "16-17" }));
@@ -69,7 +71,7 @@ test("scores all six dimensions, sorts ties deterministically, supports retakes 
   const assessment = await dataOf(await getActiveAssessment());
   await dataOf(await saveProfile({ ageBand: "18-19" }));
   const highAnswers = assessment.questions.map(({ id }) => ({ questionId: id, value: 1 }));
-  const realisticQuestionIds = new Set(["sample-skills", "sample-realistic-2"]);
+  const realisticQuestionIds = new Set(["q01", "q07"]);
   const answers = highAnswers.map((answer) => realisticQuestionIds.has(answer.questionId) ? { ...answer, value: 5 } : answer);
 
   const result = await dataOf(await submitAssessment({ assessmentId: assessment.id, assessmentVersion: assessment.version, answers }));
