@@ -9,6 +9,6 @@ export {
   saveProfile,
   submitAssessment,
 } from "./assessment.ts";
-export { scoreAssessmentAnswers } from "./scoring.ts";
+export { recommendCategories, scoreAssessmentAnswers } from "./scoring.ts";
 export type { CategoryMatches } from "./scoring.ts";
 
