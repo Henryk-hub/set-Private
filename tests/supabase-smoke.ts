@@ -31,7 +31,7 @@ if (!button || !results || !summary) {
 function record(label: string, detail: string): void {
   const item = document.createElement("li");
   item.textContent = `${label}: ${detail}`;
-  results.append(item);
+  results!.append(item);
 }
 
 function unwrap<T>(result: ServiceResult<T>): T {
