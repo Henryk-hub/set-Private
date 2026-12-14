@@ -142,7 +142,7 @@ test("RLS isolates two anonymous users and blocks browser writes to results and 
       assessment_id: MOCK_ASSESSMENT.id,
       assessment_version: MOCK_ASSESSMENT.version,
     }).select("id");
-    assert.ok(directResultInsert.error || directResultInsert.data.length === 0, "Browser role must not insert assessment results.");
+    assert.equal(directResultInsert.error?.code, "42501", "Direct result insert must be denied by table privileges.");
 
     const directScoreInsert = await userB.from("result_dimension_scores").insert({
       result_id: resultId,
@@ -150,7 +150,7 @@ test("RLS isolates two anonymous users and blocks browser writes to results and 
       dimension: "realistic",
       score: 99,
     }).select("result_id");
-    assert.ok(directScoreInsert.error || directScoreInsert.data.length === 0, "Browser role must not insert result scores.");
+    assert.equal(directScoreInsert.error?.code, "42501", "Direct score insert must be denied by table privileges.");
 
     const { error: cascadeError } = await userA.from("profiles").delete().eq("user_id", userAId);
     assert.ifError(cascadeError);
