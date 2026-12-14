@@ -51,6 +51,9 @@ export function toServiceError(error: unknown): ServiceError {
   if (message.includes("UNAUTHENTICATED")) {
     return { code: "UNAUTHENTICATED", message: "Your session could not be started. Please try again." };
   }
+  if (message.includes("RATE_LIMITED")) {
+    return { code: "RATE_LIMITED", message: "Please wait a little before submitting again." };
+  }
 
   return { code: "NETWORK", message: "We could not reach the service. Check your connection and try again." };
 }
