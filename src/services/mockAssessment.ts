@@ -1,4 +1,4 @@
-import { AssessmentSchema, ProfileInputSchema, SubmitAssessmentInputSchema } from "../types/assessment.ts";
+import { AssessmentResultSchema, AssessmentSchema, ProfileInputSchema, ProfileSchema, SubmitAssessmentInputSchema } from "../types/assessment.ts";
 import type {
   Assessment,
   AssessmentResult,
@@ -37,10 +37,78 @@ export const MOCK_ASSESSMENT: Assessment = AssessmentSchema.parse({
   ],
 });
 
+export const MOCK_STATE_STORAGE_KEY = "lanhub:mock:v1";
+
+interface PersistedMockState {
+  profile: Profile | null;
+  results: AssessmentResult[];
+  nextResultId: number;
+}
+
+const emptyMockState = (): PersistedMockState => ({
+  profile: null,
+  results: [],
+  nextResultId: 1,
+});
+
+function getMockStorage(): Storage | null {
+  try {
+    return typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function loadMockState(): PersistedMockState {
+  const storage = getMockStorage();
+  if (!storage) return emptyMockState();
+
+  try {
+    const raw = storage.getItem(MOCK_STATE_STORAGE_KEY);
+    if (!raw) return emptyMockState();
+
+    const parsed = JSON.parse(raw) as Partial<PersistedMockState>;
+    const profile = parsed.profile === null
+      ? null
+      : ProfileSchema.parse(parsed.profile);
+    if (!Array.isArray(parsed.results) || !Number.isSafeInteger(parsed.nextResultId) || parsed.nextResultId! < 1) {
+      return emptyMockState();
+    }
+    const results = parsed.results.map((result) => AssessmentResultSchema.parse(result));
+
+    return { profile, results, nextResultId: parsed.nextResultId! };
+  } catch {
+    return emptyMockState();
+  }
+}
+
+function persistMockState(): void {
+  const storage = getMockStorage();
+  if (!storage) return;
+
+  try {
+    storage.setItem(MOCK_STATE_STORAGE_KEY, JSON.stringify({ profile, results, nextResultId }));
+  } catch {
+    // Mock mode remains usable for the current page when browser storage is unavailable.
+  }
+}
+
+function clearMockStorage(): void {
+  const storage = getMockStorage();
+  if (!storage) return;
+
+  try {
+    storage.removeItem(MOCK_STATE_STORAGE_KEY);
+  } catch {
+    // In-memory mock state is still cleared when browser storage is unavailable.
+  }
+}
+
 const MOCK_USER_ID = "mock-user-1";
-let profile: Profile | null = null;
-let results: AssessmentResult[] = [];
-let nextResultId = 1;
+const restoredMockState = loadMockState();
+let profile: Profile | null = restoredMockState.profile;
+let results: AssessmentResult[] = restoredMockState.results;
+let nextResultId = restoredMockState.nextResultId;
 
 const delay = () => new Promise<void>((resolve) => setTimeout(resolve, 150));
 
@@ -64,6 +132,7 @@ export const mockAssessmentService = {
       ageBand: parsed.ageBand,
       createdAt: profile?.createdAt ?? new Date().toISOString(),
     };
+    persistMockState();
     return profile;
   },
 
@@ -100,6 +169,7 @@ export const mockAssessmentService = {
       topDimensions,
     };
     results = [result, ...results];
+    persistMockState();
     return result;
   },
 
@@ -117,6 +187,8 @@ export const mockAssessmentService = {
     await delay();
     profile = null;
     results = [];
+    nextResultId = 1;
+    clearMockStorage();
     return { deleted: true };
   },
 };
@@ -125,5 +197,14 @@ export function resetMockAssessmentForTests(): void {
   profile = null;
   results = [];
   nextResultId = 1;
+  clearMockStorage();
+}
+
+/** Test-only helper to simulate a new page load without clearing browser storage. */
+export function reloadMockAssessmentFromStorageForTests(): void {
+  const restored = loadMockState();
+  profile = restored.profile;
+  results = restored.results;
+  nextResultId = restored.nextResultId;
 }
 
