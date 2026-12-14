@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   Assessment,
   AssessmentResult,
   Profile,
   ProfileInput,
   ServiceError,
+  ServiceResult,
   SubmitAssessmentInput,
 } from "../types/assessment.ts";
 import {
@@ -24,6 +25,8 @@ export interface AssessmentDataState {
   assessment: Assessment | null;
   result: AssessmentResult | null;
   loading: boolean;
+  isSubmitting: boolean;
+  lastSubmitResult: ServiceResult<AssessmentResult> | null;
   error: ServiceError | null;
   refresh: () => Promise<void>;
   saveProfile: (input: ProfileInput) => Promise<boolean>;
@@ -38,12 +41,18 @@ export function useAssessmentData(): AssessmentDataState {
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [result, setResult] = useState<AssessmentResult | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [lastSubmitResult, setLastSubmitResult] = useState<ServiceResult<AssessmentResult> | null>(null);
   const [error, setError] = useState<ServiceError | null>(null);
+  const mounted = useRef(false);
+  const activeSubmissions = useRef(0);
 
   const refresh = useCallback(async () => {
+    if (!mounted.current) return;
     setLoading(true);
     setError(null);
     const session = await ensureSession();
+    if (!mounted.current) return;
     if (!session.ok) {
       setError(session.error);
       setLoading(false);
@@ -56,6 +65,7 @@ export function useAssessmentData(): AssessmentDataState {
       getActiveAssessment(),
       getLatestResult(),
     ]);
+    if (!mounted.current) return;
     if (profileResponse.ok) setProfile(profileResponse.data);
     if (assessmentResponse.ok) setAssessment(assessmentResponse.data);
     if (resultResponse.ok) setResult(resultResponse.data);
@@ -65,11 +75,21 @@ export function useAssessmentData(): AssessmentDataState {
   }, []);
 
   useEffect(() => {
-    void Promise.resolve().then(refresh);
+    let effectActive = true;
+    mounted.current = true;
+    void Promise.resolve().then(() => {
+      if (effectActive) void refresh();
+    });
+    return () => {
+      effectActive = false;
+      mounted.current = false;
+    };
   }, [refresh]);
 
   const saveProfile = useCallback(async (input: ProfileInput) => {
+    if (!mounted.current) return false;
     const response = await saveProfileService(input);
+    if (!mounted.current) return false;
     if (!response.ok) { setError(response.error); return false; }
     setProfile(response.data);
     setError(null);
@@ -77,15 +97,28 @@ export function useAssessmentData(): AssessmentDataState {
   }, []);
 
   const submitAssessment = useCallback(async (input: SubmitAssessmentInput) => {
-    const response = await submitAssessmentService(input);
-    if (!response.ok) { setError(response.error); return false; }
-    setResult(response.data);
-    setError(null);
-    return true;
+    if (!mounted.current) return false;
+    activeSubmissions.current += 1;
+    setIsSubmitting(true);
+    setLastSubmitResult(null);
+    try {
+      const response = await submitAssessmentService(input);
+      if (!mounted.current) return false;
+      setLastSubmitResult(response);
+      if (!response.ok) { setError(response.error); return false; }
+      setResult(response.data);
+      setError(null);
+      return true;
+    } finally {
+      activeSubmissions.current -= 1;
+      if (mounted.current) setIsSubmitting(activeSubmissions.current > 0);
+    }
   }, []);
 
   const deleteMyData = useCallback(async () => {
+    if (!mounted.current) return false;
     const response = await deleteMyDataService();
+    if (!mounted.current) return false;
     if (!response.ok) { setError(response.error); return false; }
     setProfile(null);
     setResult(null);
@@ -93,7 +126,20 @@ export function useAssessmentData(): AssessmentDataState {
     return true;
   }, []);
 
-  return { userId, profile, assessment, result, loading, error, refresh, saveProfile, submitAssessment, deleteMyData };
+  return {
+    userId,
+    profile,
+    assessment,
+    result,
+    loading,
+    isSubmitting,
+    lastSubmitResult,
+    error,
+    refresh,
+    saveProfile,
+    submitAssessment,
+    deleteMyData,
+  };
 }
 
 export interface AssessmentResultsState {
@@ -110,10 +156,13 @@ export function useAssessmentResults(): AssessmentResultsState {
   const [results, setResults] = useState<AssessmentResult[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ServiceError | null>(null);
+  const mounted = useRef(false);
 
   const refresh = useCallback(async () => {
+    if (!mounted.current) return;
     setLoading(true);
     const [latest, all] = await Promise.all([getLatestResult(), listResults()]);
+    if (!mounted.current) return;
     if (latest.ok) setLatestResult(latest.data);
     if (all.ok) setResults(all.data);
     if (!latest.ok) setError(latest.error);
@@ -122,7 +171,17 @@ export function useAssessmentResults(): AssessmentResultsState {
     setLoading(false);
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    let effectActive = true;
+    mounted.current = true;
+    void Promise.resolve().then(() => {
+      if (effectActive) void refresh();
+    });
+    return () => {
+      effectActive = false;
+      mounted.current = false;
+    };
+  }, [refresh]);
+
   return { latestResult, results, loading, error, refresh };
 }
-
