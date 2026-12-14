@@ -1,8 +1,5 @@
 import { runService } from "./serviceResult.ts";
-import {
-  DiscoverCategoriesSchema,
-  type DiscoverCategory,
-} from "../types/discoverCategory.ts";
+import type { DiscoverCategory } from "../types/discover.ts";
 import type { ServiceResult } from "../types/assessment.ts";
 
 export const MOCK_DISCOVER_CATEGORIES: DiscoverCategory[] = DiscoverCategoriesSchema.parse([
@@ -53,14 +50,13 @@ export const MOCK_DISCOVER_CATEGORIES: DiscoverCategory[] = DiscoverCategoriesSc
   },
 ]);
 
-type DiscoverCategoriesLoader = () => Promise<unknown>;
+type DiscoverCategoriesLoader = () => Promise<DiscoverCategory[]>;
 let testLoader: DiscoverCategoriesLoader | null = null;
 
 /** Returns the mock Discover topics in the contract order. */
 export function getDiscoverCategories(): Promise<ServiceResult<DiscoverCategory[]>> {
   return runService(async () => {
-    const data = testLoader ? await testLoader() : MOCK_DISCOVER_CATEGORIES;
-    return DiscoverCategoriesSchema.parse(data);
+    return testLoader ? testLoader() : MOCK_DISCOVER_CATEGORIES;
   });
 }
 
