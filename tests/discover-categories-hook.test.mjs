@@ -22,6 +22,8 @@ async function mountHook() {
   let renderer;
   await act(async () => {
     renderer = TestRenderer.create(createElement(Probe));
+  });
+  await act(async () => {
     await tick();
   });
   return {
@@ -57,7 +59,6 @@ test("moves from loading to ready and reload returns to loading", async () => {
     await tick();
   });
   assert.equal(hook.current.status, "ready");
-  act(() => hook.renderer.unmount());
   act(() => hook.renderer.unmount());
 });
 
