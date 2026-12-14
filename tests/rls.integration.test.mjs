@@ -114,8 +114,8 @@ test("RLS isolates two anonymous users and blocks browser writes to results and 
       const update = await target.filter(userB.from(target.table).update(target.update)).select("*");
       assert.ok(update.error || update.data.length === 0, `B must not update A's ${target.table} rows.`);
 
-      const delete = await target.filter(userB.from(target.table).delete()).select("*");
-      assert.ok(delete.error || delete.data.length === 0, `B must not delete A's ${target.table} rows.`);
+      const deleted = await target.filter(userB.from(target.table).delete()).select("*");
+      assert.ok(deleted.error || deleted.data.length === 0, `B must not delete A's ${target.table} rows.`);
     }
 
     const profileAfterAttack = await userA.from("profiles")
