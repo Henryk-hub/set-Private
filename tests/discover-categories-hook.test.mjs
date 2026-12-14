@@ -33,18 +33,23 @@ async function mountHook() {
 afterEach(() => setDiscoverCategoriesLoaderForTests(null));
 
 test("moves from loading to ready and reload returns to loading", async () => {
-  let resolveLoad;
-  setDiscoverCategoriesLoaderForTests(() => new Promise((resolve) => { resolveLoad = resolve; }));
+  const pendingLoads = [];
+  setDiscoverCategoriesLoaderForTests(() => new Promise((resolve) => { pendingLoads.push(resolve); }));
   const hook = await mountHook();
   assert.equal(hook.current.status, "loading");
 
-  let resolveReload;
-  setDiscoverCategoriesLoaderForTests(() => new Promise((resolve) => { resolveReload = resolve; }));
   act(() => hook.current.reload());
   assert.equal(hook.current.status, "loading");
+  assert.equal(pendingLoads.length, 2);
 
   await act(async () => {
-    resolveReload(MOCK_DISCOVER_CATEGORIES);
+    pendingLoads[0]([]);
+    await tick();
+  });
+  assert.equal(hook.current.status, "loading", "An older request must not replace the newest loading state.");
+
+  await act(async () => {
+    pendingLoads[1](MOCK_DISCOVER_CATEGORIES);
     await tick();
   });
   assert.equal(hook.current.status, "ready");
