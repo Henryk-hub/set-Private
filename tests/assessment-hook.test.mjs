@@ -21,7 +21,9 @@ async function mountHook() {
   let renderer;
   await act(async () => {
     renderer = TestRenderer.create(createElement(Probe));
-    await delay(400);
+  });
+  await act(async () => {
+    await delay(700);
   });
   return {
     get current() { return current; },
