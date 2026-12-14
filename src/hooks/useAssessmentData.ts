@@ -64,7 +64,9 @@ export function useAssessmentData(): AssessmentDataState {
     setLoading(false);
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void Promise.resolve().then(refresh);
+  }, [refresh]);
 
   const saveProfile = useCallback(async (input: ProfileInput) => {
     const response = await saveProfileService(input);
