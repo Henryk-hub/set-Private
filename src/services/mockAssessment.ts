@@ -8,6 +8,7 @@ import type {
 } from "../types/assessment.ts";
 import { sampleAssessment } from "../data/sampleQuestions.ts";
 import { ServiceFault } from "./serviceResult.ts";
+import { scoreAssessmentAnswers } from "./scoring.ts";
 
 const sampleAssessmentWithCoverage: Assessment = AssessmentSchema.parse({
   ...sampleAssessment,
@@ -22,15 +23,6 @@ const sampleAssessmentWithCoverage: Assessment = AssessmentSchema.parse({
     { id: "sample-conventional-2", order: 12, prompt: "How much would you enjoy keeping track of plans, numbers, or schedules?", dimension: "conventional" },
   ],
 });
-
-const DIMENSION_DETAILS = {
-  realistic: { label: "Hands-on Builder", description: "You like practical work: tools, machines, outdoors." },
-  investigative: { label: "Curious Thinker", description: "You like asking why and digging into how things work." },
-  artistic: { label: "Creative Maker", description: "You like turning ideas into something people can see, hear or read." },
-  social: { label: "People Helper", description: "You enjoy supporting, teaching and working with others." },
-  enterprising: { label: "Idea Starter", description: "You like leading, pitching and getting projects going." },
-  conventional: { label: "Organizer", description: "You like order, clear plans and getting the details right." },
-} as const;
 
 const MOCK_USER_ID = "mock-user-1";
 let profile: Profile | null = null;
@@ -84,24 +76,7 @@ export const mockAssessmentService = {
       throw new ServiceFault("VALIDATION_FAILED", "Please check your answers and try again.");
     }
 
-    const answerByQuestion = new Map(parsed.answers.map(({ questionId, value }) => [questionId, value]));
-    const grouped = new Map<string, number[]>();
-    for (const question of questions) {
-      const values = grouped.get(question.dimension) ?? [];
-      values.push(answerByQuestion.get(question.id)!);
-      grouped.set(question.dimension, values);
-    }
-
-    const scores = (Object.keys(DIMENSION_DETAILS) as (keyof typeof DIMENSION_DETAILS)[])
-      .map((dimension) => {
-        const values = grouped.get(dimension) ?? [];
-        const average = values.reduce((sum, value) => sum + value, 0) / values.length;
-        const score = Math.round(((average - 1) / 4) * 100);
-        return { dimension, score, ...DIMENSION_DETAILS[dimension] };
-      })
-      .sort((left, right) => right.score - left.score ||
-        ["realistic", "investigative", "artistic", "social", "enterprising", "conventional"].indexOf(left.dimension) -
-        ["realistic", "investigative", "artistic", "social", "enterprising", "conventional"].indexOf(right.dimension));
+    const { scores, topDimensions } = scoreAssessmentAnswers(sampleAssessmentWithCoverage, parsed.answers);
 
     const result: AssessmentResult = {
       id: `result-mock-${nextResultId++}`,
@@ -109,7 +84,7 @@ export const mockAssessmentService = {
       assessmentVersion: parsed.assessmentVersion,
       completedAt: new Date().toISOString(),
       scores,
-      topDimensions: scores.slice(0, 3).map(({ dimension }) => dimension) as AssessmentResult["topDimensions"],
+      topDimensions,
     };
     results = [result, ...results];
     return result;
