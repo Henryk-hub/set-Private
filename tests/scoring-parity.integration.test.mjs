@@ -13,7 +13,7 @@ test("submit_assessment scores match TypeScript including half-point rounding", 
     ? "Set SUPABASE_TEST_URL and SUPABASE_TEST_ANON_KEY for a disposable migrated Supabase project."
     : false,
 }, async () => {
-  const client = createClient(testUrl!, anonKey!, {
+  const client = createClient(testUrl, anonKey, {
     auth: {
       persistSession: false,
       autoRefreshToken: false,
