@@ -52,7 +52,7 @@ The page calls the service layer and reports pass/fail for:
 6. `listResults()` includes it as the newest result.
 7. `deleteMyData()` removes the profile; the page then checks that the profile and cascaded result data are gone.
 
-Use only a fresh browser profile in the disposable project. The page shows safe service error codes, never prints keys, tokens or user IDs, and attempts cleanup if a check fails. The anonymous Auth user remains for v0.1; delete the disposable project or clean up test Auth users after verification.
+Use only a fresh browser profile in the disposable project. The page shows safe service error codes, never prints keys, tokens or user IDs, and attempts cleanup if a check fails. The current service does not pass a CAPTCHA token to anonymous sign-in, so CAPTCHA-protected sign-in is not covered by this smoke page; leave CAPTCHA off only in this isolated test project. Before public launch, evaluate and implement CAPTCHA or another suitable abuse control for anonymous sign-ins. The anonymous Auth user remains for v0.1; delete the disposable project or clean up test Auth users after verification.
 
 ## 4. Current verification status
 
