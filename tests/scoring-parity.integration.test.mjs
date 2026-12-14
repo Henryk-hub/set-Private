@@ -21,7 +21,7 @@ test("submit_assessment scores match TypeScript including half-point rounding", 
     },
   });
 
-  let userId: string | undefined;
+  let userId;
   let profileSaved = false;
 
   try {
@@ -60,7 +60,7 @@ test("submit_assessment scores match TypeScript including half-point rounding", 
       "The test must score the seeded database assessment represented by the canonical mock fixture.",
     );
 
-    const desiredByDimension: Record<string, number[]> = {
+    const desiredByDimension = {
       realistic: [1, 2],       // 12.5 rounds to 13
       investigative: [3, 4],   // 62.5 rounds to 63
       artistic: [4, 5],        // 87.5 rounds to 88
