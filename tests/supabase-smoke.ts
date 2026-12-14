@@ -12,7 +12,6 @@ import {
 import type {
   Assessment,
   AssessmentResult,
-  Profile,
   ServiceResult,
 } from "../src/types/assessment.ts";
 
@@ -85,7 +84,7 @@ button.addEventListener("click", async () => {
       assert(session.userId.length > 0, "UNAUTHENTICATED");
     });
 
-    const profile: Profile = await check("Save minimal profile", async () => {
+    await check("Save minimal profile", async () => {
       const saved = unwrap(await saveProfile({ displayName: "Smoke test", ageBand: "16-17" }));
       assert(saved.displayName === "Smoke test" && saved.ageBand === "16-17", "PROFILE_MISMATCH");
       profileCreated = true;
@@ -106,7 +105,7 @@ button.addEventListener("click", async () => {
     const submitted: AssessmentResult = await check("Submit assessment", async () => {
       const answers = assessment.questions.map((question, index) => ({
         questionId: question.id,
-        value: ((index * 3) % 5) + 1 as 1 | 2 | 3 | 4 | 5,
+        value: (((index * 3) % 5) + 1) as 1 | 2 | 3 | 4 | 5,
       }));
       const result = unwrap(await submitAssessment({
         assessmentId: assessment.id,
@@ -141,7 +140,7 @@ button.addEventListener("click", async () => {
       assert(unwrap(resultsAfterDelete).length === 0, "RESULTS_REMAIN_AFTER_DELETE");
     });
 
-    summary.textContent = `All checks passed for age band ${profile.ageBand}. The anonymous Auth user remains for v0.1; no session identifiers or credentials were displayed.`;
+    summary.textContent = "All checks passed. The anonymous Auth user remains for v0.1; no session identifiers or credentials were displayed.";
   } catch {
     summary.textContent = "A check failed. See the safe service error code above. Test data cleanup will be attempted.";
     if (profileCreated && !cleanupDone) {
