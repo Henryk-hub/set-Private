@@ -68,7 +68,7 @@ test("submit_assessment scores match TypeScript including half-point rounding", 
       enterprising: [2, 3],
       conventional: [2, 2],
     };
-    const positions = new Map<string, number>();
+    const positions = new Map();
     const answers = MOCK_ASSESSMENT.questions.map(({ id, dimension }) => {
       const position = positions.get(dimension) ?? 0;
       positions.set(dimension, position + 1);
