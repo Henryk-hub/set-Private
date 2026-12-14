@@ -1,0 +1,61 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { INTEREST_DIMENSIONS } from "../src/types/assessment.ts";
+import { scoreAssessmentAnswers } from "../src/services/scoring.ts";
+
+const assessment = {
+  questions: INTEREST_DIMENSIONS.flatMap((dimension) => [
+    { id: `${dimension}-a`, order: INTEREST_DIMENSIONS.indexOf(dimension) * 2 + 1, prompt: `${dimension} A`, dimension },
+    { id: `${dimension}-b`, order: INTEREST_DIMENSIONS.indexOf(dimension) * 2 + 2, prompt: `${dimension} B`, dimension },
+  ]),
+};
+
+test("averages answers by category and converts the average to a rounded 0–100 match", () => {
+  const values = {
+    realistic: [2, 3],
+    investigative: [4, 5],
+    artistic: [1, 3],
+    social: [3, 4],
+    enterprising: [2, 2],
+    conventional: [1, 5],
+  };
+  const answers = assessment.questions.map((question) => ({
+    questionId: question.id,
+    value: values[question.dimension][question.id.endsWith("a") ? 0 : 1],
+  }));
+
+  const result = scoreAssessmentAnswers(assessment, answers);
+  assert.deepEqual(result.scores.map(({ dimension, score }) => [dimension, score]), [
+    ["investigative", 88],
+    ["social", 63],
+    ["conventional", 50],
+    ["realistic", 38],
+    ["artistic", 25],
+    ["enterprising", 25],
+  ]);
+  assert.deepEqual(result.topDimensions, ["investigative", "social", "conventional"]);
+  assert.equal(result.scores.find(({ dimension }) => dimension === "investigative").label, "Curious Thinker");
+});
+
+test("uses the contract dimension order for tied category matches", () => {
+  const answers = assessment.questions.map(({ id }) => ({ questionId: id, value: 3 }));
+  const result = scoreAssessmentAnswers(assessment, answers);
+
+  assert.deepEqual(result.scores.map(({ dimension }) => dimension), INTEREST_DIMENSIONS);
+  assert.deepEqual(result.scores.map(({ score }) => score), [50, 50, 50, 50, 50, 50]);
+  assert.deepEqual(result.topDimensions, INTEREST_DIMENSIONS.slice(0, 3));
+});
+
+test("rejects incomplete, duplicate, unknown, and out-of-range answers", () => {
+  const valid = assessment.questions.map(({ id }) => ({ questionId: id, value: 3 }));
+  const checkCode = (answers, code) => assert.throws(
+    () => scoreAssessmentAnswers(assessment, answers),
+    (error) => error.code === code,
+  );
+
+  checkCode(valid.slice(1), "ASSESSMENT_INCOMPLETE");
+  checkCode([{ ...valid[0] }, ...valid.slice(1, -1), { ...valid[0] }], "VALIDATION_FAILED");
+  checkCode([{ ...valid[0], questionId: "not-a-question" }, ...valid.slice(1)], "VALIDATION_FAILED");
+  checkCode([{ ...valid[0], value: 6 }, ...valid.slice(1)], "VALIDATION_FAILED");
+});
+
