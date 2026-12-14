@@ -6,21 +6,34 @@ import type {
   ProfileInput,
   SubmitAssessmentInput,
 } from "../types/assessment.ts";
-import { sampleAssessment } from "../data/sampleQuestions.ts";
 import { ServiceFault } from "./serviceResult.ts";
 import { scoreAssessmentAnswers } from "./scoring.ts";
 
-const sampleAssessmentWithCoverage: Assessment = AssessmentSchema.parse({
-  ...sampleAssessment,
+export const MOCK_ASSESSMENT: Assessment = AssessmentSchema.parse({
+  id: "assess-interests-v1",
+  version: 1,
+  title: "What are you into?",
+  description: "There are no right or wrong answers. Tell us how much you'd enjoy each activity.",
+  scaleLabels: {
+    1: "Not for me",
+    2: "Probably not",
+    3: "Not sure",
+    4: "Sounds good",
+    5: "Love it",
+  },
   questions: [
-    ...sampleAssessment.questions,
-    { id: "sample-enterprising-1", order: 6, prompt: "How much would you enjoy starting a small project or business?", dimension: "enterprising" },
-    { id: "sample-realistic-2", order: 7, prompt: "How much would you enjoy working outdoors with tools or machines?", dimension: "realistic" },
-    { id: "sample-investigative-2", order: 8, prompt: "How much would you enjoy solving a science or logic puzzle?", dimension: "investigative" },
-    { id: "sample-artistic-2", order: 9, prompt: "How much would you enjoy writing a story or making a video?", dimension: "artistic" },
-    { id: "sample-social-2", order: 10, prompt: "How much would you enjoy teaching or coaching someone?", dimension: "social" },
-    { id: "sample-enterprising-2", order: 11, prompt: "How much would you enjoy persuading a group to try an idea you believe in?", dimension: "enterprising" },
-    { id: "sample-conventional-2", order: 12, prompt: "How much would you enjoy keeping track of plans, numbers, or schedules?", dimension: "conventional" },
+    { id: "q01", order: 1, dimension: "realistic", prompt: "Building or fixing things with my hands" },
+    { id: "q02", order: 2, dimension: "investigative", prompt: "Figuring out how something works" },
+    { id: "q03", order: 3, dimension: "artistic", prompt: "Drawing, designing or making music" },
+    { id: "q04", order: 4, dimension: "social", prompt: "Helping a friend work through a problem" },
+    { id: "q05", order: 5, dimension: "enterprising", prompt: "Starting a small business or project" },
+    { id: "q06", order: 6, dimension: "conventional", prompt: "Organizing information so it's neat and easy to find" },
+    { id: "q07", order: 7, dimension: "realistic", prompt: "Working outdoors or with tools and machines" },
+    { id: "q08", order: 8, dimension: "investigative", prompt: "Solving puzzles or science questions" },
+    { id: "q09", order: 9, dimension: "artistic", prompt: "Writing stories or creating videos" },
+    { id: "q10", order: 10, dimension: "social", prompt: "Teaching or coaching other people" },
+    { id: "q11", order: 11, dimension: "enterprising", prompt: "Convincing others to join an idea I believe in" },
+    { id: "q12", order: 12, dimension: "conventional", prompt: "Keeping track of plans, numbers or schedules" },
   ],
 });
 
@@ -56,18 +69,18 @@ export const mockAssessmentService = {
 
   async getActiveAssessment(): Promise<Assessment> {
     await delay();
-    return sampleAssessmentWithCoverage;
+    return MOCK_ASSESSMENT;
   },
 
   async submitAssessment(input: SubmitAssessmentInput): Promise<AssessmentResult> {
     await delay();
     const parsed = SubmitAssessmentInputSchema.parse(input);
     if (!profile) throw new ServiceFault("PROFILE_REQUIRED", "Please finish your profile before starting.");
-    if (parsed.assessmentId !== sampleAssessmentWithCoverage.id || parsed.assessmentVersion !== sampleAssessmentWithCoverage.version) {
+    if (parsed.assessmentId !== MOCK_ASSESSMENT.id || parsed.assessmentVersion !== MOCK_ASSESSMENT.version) {
       throw new ServiceFault("ASSESSMENT_VERSION_MISMATCH", "This assessment has changed. Reload it and try again.");
     }
 
-    const questions = sampleAssessmentWithCoverage.questions;
+    const questions = MOCK_ASSESSMENT.questions;
     const expectedIds = new Set(questions.map(({ id }) => id));
     if (parsed.answers.length !== questions.length) {
       throw new ServiceFault("ASSESSMENT_INCOMPLETE", "Please answer every question before submitting.");
@@ -76,7 +89,7 @@ export const mockAssessmentService = {
       throw new ServiceFault("VALIDATION_FAILED", "Please check your answers and try again.");
     }
 
-    const { scores, topDimensions } = scoreAssessmentAnswers(sampleAssessmentWithCoverage, parsed.answers);
+    const { scores, topDimensions } = scoreAssessmentAnswers(MOCK_ASSESSMENT, parsed.answers);
 
     const result: AssessmentResult = {
       id: `result-mock-${nextResultId++}`,
