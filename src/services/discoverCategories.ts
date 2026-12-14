@@ -2,7 +2,7 @@ import { runService } from "./serviceResult.ts";
 import type { DiscoverCategory } from "../types/discover.ts";
 import type { ServiceResult } from "../types/assessment.ts";
 
-export const MOCK_DISCOVER_CATEGORIES: DiscoverCategory[] = DiscoverCategoriesSchema.parse([
+export const MOCK_DISCOVER_CATEGORIES: DiscoverCategory[] = [
   {
     id: "technology",
     title: "Technology",
@@ -48,7 +48,7 @@ export const MOCK_DISCOVER_CATEGORIES: DiscoverCategory[] = DiscoverCategoriesSc
     route: null,
     actionLabel: null,
   },
-]);
+];
 
 type DiscoverCategoriesLoader = () => Promise<DiscoverCategory[]>;
 let testLoader: DiscoverCategoriesLoader | null = null;
