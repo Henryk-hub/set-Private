@@ -17,8 +17,21 @@ const DIMENSION_DETAILS = {
 } as const;
 
 export interface CategoryMatches {
+  /** One 0–100 DimensionScore for every RIASEC category, sorted best match first. */
   scores: DimensionScore[];
+  /** Teen-friendly descriptions for the three strongest category matches. */
+  recommendations: DimensionScore[];
   topDimensions: AssessmentResult["topDimensions"];
+}
+
+/** Select the three strongest interest-category recommendations without mutating input. */
+export function recommendCategories(scores: readonly DimensionScore[]): DimensionScore[] {
+  return [...scores]
+    .sort((left, right) =>
+      right.score - left.score ||
+      INTEREST_DIMENSIONS.indexOf(left.dimension) - INTEREST_DIMENSIONS.indexOf(right.dimension),
+    )
+    .slice(0, 3);
 }
 
 /**
@@ -70,10 +83,12 @@ export function scoreAssessmentAnswers(
     right.score - left.score ||
     INTEREST_DIMENSIONS.indexOf(left.dimension) - INTEREST_DIMENSIONS.indexOf(right.dimension),
   );
+  const recommendations = recommendCategories(scores);
 
   return {
     scores,
-    topDimensions: scores.slice(0, 3).map(({ dimension }) => dimension) as CategoryMatches["topDimensions"],
+    recommendations,
+    topDimensions: recommendations.map(({ dimension }) => dimension) as CategoryMatches["topDimensions"],
   };
 }
 
