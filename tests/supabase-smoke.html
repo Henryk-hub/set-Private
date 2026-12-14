@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Supabase service smoke check</title>
+  </head>
+  <body>
+    <main>
+      <h1>Supabase service smoke check</h1>
+      <p>
+        Run this only against a disposable Supabase test project in a fresh browser profile.
+        It creates an anonymous user, saves a temporary profile and assessment, then deletes
+        that profile and verifies the cascade.
+      </p>
+      <button id="run-checks" type="button">Run all checks</button>
+      <ol id="check-results" aria-live="polite"></ol>
+      <p id="summary" role="status"></p>
+    </main>
+    <script type="module" src="/tests/supabase-smoke.ts"></script>
+  </body>
+</html>
